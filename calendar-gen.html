@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar Generator</title>
+    
+    <!-- SECTION 1: EXTERNAL DEPENDENCIES -->
+    <!-- https://github.com/commenthol/date-holidays -->
+    <script src="https://unpkg.com/date-holidays@3.26.6/dist/umd.min.js" charset="UTF-8"></script>
+    
+    <!-- SECTION 2: SCREEN CSS (UI Controls) -->
+    <style id="screen-styles">
+        #control-panel {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        #control-panel h1 {
+            margin: 0 0 20px 0;
+            font-size: 24px;
+            color: #333;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        .form-group select,
+        .form-group input {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        #generate-btn {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            align-self: flex-end;
+        }
+        
+        #generate-btn:hover {
+            background: #0056b3;
+        }
+        
+        .print-hint {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #856404;
+        }
+    </style>
+    
+    <!-- SECTION 3: PRINT CSS (Calendar Styles) -->
+    <style id="print-styles">
+        /* Base calendar styles */
+        body {
+            font-family: "sans-serif";
+            margin: 0;
+            padding: 0;
+        }
+        
+        table {
+            border-spacing: 0;
+            border-collapse: collapse;
+            width: 100%;
+        }
+        
+        td {
+            border: 1px solid black;
+        }
+        
+        /* Day type styling */
+        .saturday-cell, .sunday-cell, .holiday-cell {
+            background-color: #c0c0c0;
+        }
+        
+        .holiday-digit {
+            color: red;
+        }
+        
+        .sunday-digit {
+            color: red;
+            font-weight: bold;
+        }
+        
+        /* Page break support */
+        .pagebreak {
+            page-break-after: always;
+        }
+        
+        /* Daily Calendar - Landscape */
+        body.calendar-daily td.month-cell {
+            width: 3.8%;
+            border: 0px;
+        }
+        
+        body.calendar-daily td.empty-cell, 
+        body.calendar-daily td.day-cell, 
+        body.calendar-daily td.saturday-cell, 
+        body.calendar-daily td.sunday-cell, 
+        body.calendar-daily td.holiday-cell {
+            width: 2.6%;
+            height: 2em;
+        }
+        
+        body.calendar-daily td.empty-cell {
+            border: 0px;
+        }
+        
+        body.calendar-daily td.day-cell, 
+        body.calendar-daily td.saturday-cell, 
+        body.calendar-daily td.sunday-cell, 
+        body.calendar-daily td.holiday-cell {
+            text-align: left;
+            vertical-align: top;
+        }
+        
+        body.calendar-daily div.day-digit, 
+        body.calendar-daily div.saturday-digit, 
+        body.calendar-daily div.sunday-digit, 
+        body.calendar-daily div.holiday-digit {
+            font-size: 0.5em;
+        }
+        
+        body.calendar-daily tr {
+            line-height: 2em;
+        }
+        
+        /* Daily by Month Multiitem - Portrait */
+        body.calendar-daily-by-month-multiitem td.month-cell {
+            border: 0px;
+        }
+        
+        body.calendar-daily-by-month-multiitem td.empty-cell, 
+        body.calendar-daily-by-month-multiitem td.day-cell, 
+        body.calendar-daily-by-month-multiitem td.saturday-cell, 
+        body.calendar-daily-by-month-multiitem td.sunday-cell, 
+        body.calendar-daily-by-month-multiitem td.holiday-cell {
+            height: 1.5em;
+        }
+        
+        body.calendar-daily-by-month-multiitem td.empty-cell {
+            border: 0px;
+        }
+        
+        body.calendar-daily-by-month-multiitem td.day-cell, 
+        body.calendar-daily-by-month-multiitem td.saturday-cell, 
+        body.calendar-daily-by-month-multiitem td.sunday-cell, 
+        body.calendar-daily-by-month-multiitem td.holiday-cell, 
+        body.calendar-daily-by-month-multiitem td.legend-cell {
+            text-align: center;
+            vertical-align: top;
+        }
+        
+        body.calendar-daily-by-month-multiitem td.legend-cell {
+            height: 4em;
+        }
+        
+        body.calendar-daily-by-month-multiitem span.day-digit, 
+        body.calendar-daily-by-month-multiitem span.saturday-digit, 
+        body.calendar-daily-by-month-multiitem span.sunday-digit, 
+        body.calendar-daily-by-month-multiitem span.holiday-digit {
+            font-size: 1em;
+        }
+        
+        body.calendar-daily-by-month-multiitem tr {
+            line-height: 1.5em;
+        }
+        
+        body.calendar-daily-by-month-multiitem .title-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        body.calendar-daily-by-month-multiitem .title-line-element {
+            display: flex;
+            align-items: center;
+        }
+        
+        /* Weekly Calendar - Landscape */
+        body.calendar-weekly td.month-cell {
+            border: 0px;
+        }
+        
+        body.calendar-weekly td.empty-cell, 
+        body.calendar-weekly td.week-cell {
+            height: 2em;
+        }
+        
+        body.calendar-weekly td.empty-cell {
+            border: 0px;
+        }
+        
+        body.calendar-weekly td.week-cell {
+            vertical-align: top;
+            width: 19%;
+        }
+        
+        body.calendar-weekly span.week-text, 
+        body.calendar-weekly span.date-end-text, 
+        body.calendar-weekly span.date-text {
+            font-size: 0.7em;
+        }
+        
+        body.calendar-weekly span.date-end-text {
+            color: red;
+        }
+        
+        /* Weekly Multiitem - Portrait */
+        body.calendar-weekly-multiitem td.month-cell {
+            writing-mode: sideways-lr;
+            text-align: center;
+            width: 1em;
+        }
+        
+        body.calendar-weekly-multiitem td.empty-cell {
+            border: 0px;
+        }
+        
+        body.calendar-weekly-multiitem td.week-cell, 
+        body.calendar-weekly-multiitem td.checkmark-cell, 
+        body.calendar-weekly-multiitem td.month-cell, 
+        body.calendar-weekly-multiitem td.legend-cell {
+            border: 1px solid black;
+            vertical-align: top;
+        }
+        
+        body.calendar-weekly-multiitem td.week-cell, 
+        body.calendar-weekly-multiitem td.checkmark-cell, 
+        body.calendar-weekly-multiitem td.month-cell {
+            height: 1em;
+        }
+        
+        body.calendar-weekly-multiitem td.legend-cell {
+            height: 3em;
+        }
+        
+        body.calendar-weekly-multiitem td.checkmark-cell {
+            width: 6.75%;
+        }
+        
+        body.calendar-weekly-multiitem span.week-text, 
+        body.calendar-weekly-multiitem span.date-end-text, 
+        body.calendar-weekly-multiitem span.date-text {
+            font-size: 0.65em;
+        }
+        
+        body.calendar-weekly-multiitem span.date-end-text {
+            color: red;
+        }
+        
+        /* Monthly Multiitem - Portrait */
+        body.calendar-monthly-multiitem td.task-title-cell {
+            height: 2em;
+        }
+        
+        body.calendar-monthly-multiitem td.checkmark-cell {
+            width: 2em;
+        }
+        
+        body.calendar-monthly-multiitem td {
+            vertical-align: top;
+        }
+        
+        /* Multiyear - Landscape */
+        body.calendar-multiyear td.task-title-cell {
+            height: 2em;
+        }
+        
+        body.calendar-multiyear td.checkmark-cell {
+            width: 2em;
+        }
+        
+        body.calendar-multiyear td {
+            vertical-align: top;
+        }
+        
+        /* Print media rules */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            
+            @page {
+                margin: 2cm;
+            }
+            
+            .pagebreak {
+                page-break-after: always;
+                page-break-inside: avoid;
+            }
+            
+            tr {
+                page-break-inside: avoid;
+            }
+            
+            * {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- SECTION 4: UI CONTROLS -->
+    <div id="control-panel" class="no-print">
+        <h1>Calendar Generator</h1>
+        <form id="calendar-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="calendar-type">Calendar Type:</label>
+                    <select id="calendar-type" name="calendar-type">
+                        <option value="daily">Daily (Year-at-a-glance)</option>
+                        <option value="daily_by_month_multiitem" selected>Daily by Month (Multi-task)</option>
+                        <option value="weekly">Weekly (Single-task)</option>
+                        <option value="weekly_multiitem">Weekly (Multi-task)</option>
+                        <option value="monthly_multiitem">Monthly (Multi-task)</option>
+                        <option value="multiyear">Multi-year (10 years)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="year">Year:</label>
+                    <input type="number" id="year" name="year" min="1900" max="2100" value="2025">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="country">Country:</label>
+                    <select id="country" name="country">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <button type="button" id="generate-btn">Generate Calendar</button>
+                </div>
+            </div>
+        </form>
+        <div class="print-hint" id="print-hint">
+            <strong>Print Tip:</strong> <span id="orientation-hint"></span>
+        </div>
+    </div>
+    
+    <!-- SECTION 5: CALENDAR CONTAINER -->
+    <div id="calendar-container">
+        <!-- Generated calendar HTML inserted here -->
+    </div>
+    
+    <!-- SECTION 6: JAVASCRIPT -->
+    <script>
+        // ============================================================================
+        // SECTION: CONFIGURATION & CONSTANTS
+        // ============================================================================
+        const CONFIG = {
+            DEFAULT_YEAR: new Date().getFullYear(),
+            DEFAULT_CALENDAR_TYPE: 'daily_by_month_multiitem',
+            MIN_YEAR: 1900,
+            MAX_YEAR: 2100,
+            TASK_CELLS: {
+                daily_by_month_multiitem: 10,
+                weekly_multiitem: 12,
+                monthly_multiitem: 38,
+                multiyear: 31
+            },
+            STORAGE_KEYS: {
+                country: 'calendar-country',
+                calendarType: 'calendar-type'
+            },
+            CALENDAR_TYPES: {
+                daily: {
+                    name: 'Daily (Year-at-a-glance)',
+                    orientation: 'landscape',
+                    class: 'calendar-daily'
+                },
+                daily_by_month_multiitem: {
+                    name: 'Daily by Month (Multi-task)',
+                    orientation: 'portrait',
+                    class: 'calendar-daily-by-month-multiitem'
+                },
+                weekly: {
+                    name: 'Weekly (Single-task)',
+                    orientation: 'landscape',
+                    class: 'calendar-weekly'
+                },
+                weekly_multiitem: {
+                    name: 'Weekly (Multi-task)',
+                    orientation: 'portrait',
+                    class: 'calendar-weekly-multiitem'
+                },
+                monthly_multiitem: {
+                    name: 'Monthly (Multi-task)',
+                    orientation: 'portrait',
+                    class: 'calendar-monthly-multiitem'
+                },
+                multiyear: {
+                    name: 'Multi-year (10 years)',
+                    orientation: 'landscape',
+                    class: 'calendar-multiyear'
+                }
+            }
+        };
+        
+        // ============================================================================
+        // SECTION: UTILITY FUNCTIONS
+        // ============================================================================
+        const CalendarUtils = {
+            /**
+             * Get ISO week number for a given date
+             * @param {Date} date - The date to calculate week for
+             * @returns {Array<number>} [year, week, dayOfWeek] tuple
+             */
+            getISOWeek(date) {
+                const d = new Date(date);
+                d.setHours(0, 0, 0, 0);
+                d.setDate(d.getDate() + 4 - (d.getDay() || 7));
+                const yearStart = new Date(d.getFullYear(), 0, 1);
+                const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+                const dayOfWeek = date.getDay() || 7;
+                return [d.getFullYear(), weekNo, dayOfWeek];
+            },
+            
+            /**
+             * Get first Monday of ISO week year
+             * @param {number} year - The year
+             * @returns {Date} First Monday of the year
+             */
+            getFirstMondayOfYear(year) {
+                const day = new Date(year, 0, 1);
+                const dayISO = this.getISOWeek(day);
+                
+                // Move to Monday of the week
+                const daysToMonday = -(dayISO[2] - 1);
+                day.setDate(day.getDate() + daysToMonday);
+                
+                const newDayISO = this.getISOWeek(day);
+                
+                // If first Monday is in previous ISO week year, move to first Monday of current year
+                if (newDayISO[0] < year) {
+                    day.setDate(day.getDate() + (7 - dayISO[2] + 1));
+                }
+                
+                return day;
+            },
+            
+            /**
+             * Get days in month
+             * @param {number} year - The year
+             * @param {number} month - The month (1-12)
+             * @returns {number} Number of days in month
+             */
+            getDaysInMonth(year, month) {
+                return new Date(year, month, 0).getDate();
+            },
+            
+            /**
+             * Get month range (first day of week and days in month)
+             * @param {number} year - The year
+             * @param {number} month - The month (1-12)
+             * @returns {Array<number>} [firstDayOfWeek, daysInMonth]
+             */
+            getMonthRange(year, month) {
+                const firstDay = new Date(year, month - 1, 1);
+                const firstDayOfWeek = firstDay.getDay();
+                const daysInMonth = this.getDaysInMonth(year, month);
+                return [firstDayOfWeek, daysInMonth];
+            },
+            
+            /**
+             * Get month names for locale
+             * @param {string} locale - The locale
+             * @param {string} format - 'long' or 'short'
+             * @returns {Array<string>} Array of month names
+             */
+            getMonthNames(locale, format = 'long') {
+                const formatter = new Intl.DateTimeFormat(locale, { month: format });
+                const months = [];
+                for (let i = 0; i < 12; i++) {
+                    months.push(formatter.format(new Date(2000, i, 1)));
+                }
+                return months;
+            },
+            
+            /**
+             * Get day names for locale
+             * @param {string} locale - The locale
+             * @param {string} format - 'long', 'short', or 'narrow'
+             * @returns {Array<string>} Array of day names
+             */
+            getDayNames(locale, format = 'short') {
+                const formatter = new Intl.DateTimeFormat(locale, { weekday: format });
+                const days = [];
+                // Start from Monday (day 1 in ISO)
+                for (let i = 1; i <= 7; i++) {
+                    const date = new Date(2000, 0, 2 + i); // Jan 3, 2000 is Monday
+                    days.push(formatter.format(date));
+                }
+                return days;
+            },
+            
+            /**
+             * Escape HTML special characters
+             * @param {string} text - Text to escape
+             * @returns {string} Escaped text
+             */
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        };
+        
+        // ============================================================================
+        // SECTION: HOLIDAY INTEGRATION
+        // ============================================================================
+        const HolidayManager = {
+            holidaysInstance: null,
+            
+            initialize(country) {
+                try {
+                    this.holidaysInstance = new Holidays.default(country);
+                } catch (e) {
+                    console.warn('Failed to initialize holidays for country:', country, e);
+                    this.holidaysInstance = null;
+                }
+            },
+            
+            isHoliday(date) {
+                if (!this.holidaysInstance) return false;
+                try {
+                    const holidays = this.holidaysInstance.isHoliday(date);
+                    return holidays && holidays.length > 0;
+                } catch (e) {
+                    return false;
+                }
+            },
+            
+            getHolidayName(date) {
+                if (!this.holidaysInstance) return null;
+                try {
+                    const holidays = this.holidaysInstance.isHoliday(date);
+                    return holidays && holidays.length > 0 ? holidays[0].name : null;
+                } catch (e) {
+                    return null;
+                }
+            },
+            
+            getSupportedCountries() {
+                try {
+                    return new Holidays.default().getCountries();
+                } catch (e) {
+                    console.error('Failed to get supported countries:', e);
+                    return ['US', 'GB', 'DE', 'FR', 'IT', 'ES', 'SI'];
+                }
+            }
+        };
+        
+        // ============================================================================
+        // SECTION: BASE CALENDAR GENERATOR
+        // ============================================================================
+        class CalendarGenerator {
+            constructor(year, country, holidays) {
+                this.year = year;
+                this.country = country;
+                this.holidays = holidays;
+                this.locale = navigator.language || 'en-US';
+            }
+            
+            generate() {
+                throw new Error('generate() must be implemented by subclass');
+            }
+            
+            isHoliday(date) {
+                return HolidayManager.isHoliday(date);
+            }
+            
+            getDayType(date) {
+                const weekday = date.getDay();
+                if (this.isHoliday(date)) {
+                    return 'holiday';
+                } else if (weekday === 6) {
+                    return 'saturday';
+                } else if (weekday === 0) {
+                    return 'sunday';
+                } else {
+                    return 'day';
+                }
+            }
+            
+            getMonthName(month, format = 'long') {
+                const formatter = new Intl.DateTimeFormat(this.locale, { month: format });
+                return formatter.format(new Date(this.year, month - 1, 1));
+            }
+            
+            getDayName(dayOfWeek, format = 'short') {
+                const formatter = new Intl.DateTimeFormat(this.locale, { weekday: format });
+                // dayOfWeek: 0=Sunday, 1=Monday, etc.
+                const date = new Date(2000, 0, 2 + dayOfWeek); // Jan 2, 2000 is Sunday
+                return formatter.format(date);
+            }
+            
+            formatDate(date) {
+                return `${date.getDate()}.${date.getMonth() + 1}`;
+            }
+        }
+        
+        // ============================================================================
+        // SECTION: CALENDAR TYPE IMPLEMENTATIONS
+        // ============================================================================
+        
+        /**
+         * Daily Calendar - Year-at-a-glance
+         * Layout: 12 rows (months) × 31 columns (days max)
+         * Orientation: Landscape
+         */
+        class DailyCalendar extends CalendarGenerator {
+            generate() {
+                let html = `<p style="text-align: center; font-size: 1.5em">${this.year}</p>`;
+                html += '<p><table style="border-spacing: 0; border-collapse: collapse; width: 100%;">';
+                
+                for (let month = 1; month <= 12; month++) {
+                    html += '<tr>';
+                    
+                    const [shift, daysInMonth] = CalendarUtils.getMonthRange(this.year, month);
+                    const monthName = this.getMonthName(month, 'short');
+                    
+                    html += `<td class="month-cell" style="text-align: right;" colspan="${shift + 1}">${monthName}</td>`;
+                    
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const date = new Date(this.year, month - 1, day);
+                        const dayType = this.getDayType(date);
+                        
+                        html += `<td class="${dayType}-cell">`;
+                        html += `<div class="${dayType}-digit">${day}</div>`;
+                        html += '</td>';
+                    }
+                    
+                    html += '</tr>';
+                }
+                
+                html += '</table></p>';
+                return html;
+            }
+        }
+        
+        /**
+         * Daily by Month Multiitem Calendar
+         * Layout: 12 separate month tables, each with days as rows
+         * Columns: Day number, day name, 10 task cells, notes column
+         * Orientation: Portrait
+         */
+        class DailyByMonthMultiitemCalendar extends CalendarGenerator {
+            constructor(year, country, holidays, taskCells = 10) {
+                super(year, country, holidays);
+                this.taskCells = taskCells;
+            }
+            
+            generate() {
+                let html = '';
+                
+                for (let month = 1; month <= 12; month++) {
+                    const monthName = this.getMonthName(month, 'long');
+                    
+                    html += `<div class="title-line" style="font-size: 1.5em; width: 100%;">`;
+                    html += `<div class="title-line-element">${monthName}</div>`;
+                    html += `<div class="title-line-element">${this.year}</div>`;
+                    html += '</div>';
+                    
+                    html += '<p><table style="border-spacing: 0; border-collapse: collapse; width: 100%;">';
+                    
+                    // Header row
+                    html += '<tr>';
+                    html += '<td class="empty-cell" style="width: 2em;"></td>';
+                    html += '<td class="empty-cell" style="width: 3em;"></td>';
+                    for (let i = 0; i < this.taskCells; i++) {
+                        html += '<td class="legend-cell" style="width: 2.5em;">&nbsp;</td>';
+                    }
+                    html += '<td class="empty-cell" style="text-align: center; vertical-align: bottom; width: max-content;">Notes</td>';
+                    html += '</tr>';
+                    
+                    const [shift, daysInMonth] = CalendarUtils.getMonthRange(this.year, month);
+                    
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const date = new Date(this.year, month - 1, day);
+                        const weekday = date.getDay();
+                        const dayType = this.getDayType(date);
+                        const dayName = this.getDayName(weekday, 'short');
+                        
+                        html += '<tr>';
+                        html += `<td class="${dayType}-cell" style="width: min-content; text-align: right;">`;
+                        html += `<span class="${dayType}-digit" style="text-align: right;">${day}&nbsp;</span>`;
+                        html += '</td>';
+                        html += `<td class="${dayType}-cell" style="width: min-content;">`;
+                        html += `<span class="${dayType}-digit">${dayName}</span>`;
+                        html += '</td>';
+                        for (let i = 0; i < this.taskCells; i++) {
+                            html += `<td class="checkmark-cell ${dayType}-cell">&nbsp;</td>`;
+                        }
+                        html += `<td class="${dayType}-cell">`;
+                        html += `<div class="${dayType}-digit">&nbsp;</div>`;
+                        html += '</td>';
+                        html += '</tr>';
+                    }
+                    
+                    html += '</table></p>';
+                    html += '<div class="pagebreak"> </div>';
+                }
+                
+                return html;
+            }
+        }
+        
+        /**
+         * Weekly Calendar - Single-task
+         * Uses ISO week numbers, groups weeks by month
+         * Orientation: Landscape
+         */
+        class WeeklyCalendar extends CalendarGenerator {
+            generate() {
+                let html = `<p style="text-align: center; font-size: 1.5em">${this.year}</p>`;
+                html += '<p><table style="border-spacing: 0; border-collapse: collapse; width: 100%;">';
+                
+                let day = CalendarUtils.getFirstMondayOfYear(this.year);
+                let dayISO = CalendarUtils.getISOWeek(day);
+                
+                const formatDay = (d) => {
+                    if (d.getFullYear() === this.year) {
+                        return `${d.getDate()}.${d.getMonth() + 1}`;
+                    } else {
+                        return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+                    }
+                };
+                
+                while (dayISO[0] <= this.year) {
+                    html += '<tr>';
+                    
+                    // The week falls into the month (using Thursday rule)
+                    const thursday = new Date(day);
+                    thursday.setDate(thursday.getDate() + 3);
+                    const month = thursday.getMonth() + 1;
+                    const monthName = this.getMonthName(month, 'short');
+                    
+                    html += `<td class="month-cell" style="text-align: right;">${monthName}</td>`;
+                    
+                    while (true) {
+                        const thursday = new Date(day);
+                        thursday.setDate(thursday.getDate() + 3);
+                        if (thursday.getMonth() + 1 !== month) break;
+                        
+                        const endDay = new Date(day);
+                        endDay.setDate(endDay.getDate() + 6);
+                        
+                        html += '<td class="week-cell">';
+                        html += `<span class="date-text">${formatDay(day)}</span> - `;
+                        html += `<span class="date-end-text">${formatDay(endDay)}</span><br/>`;
+                        html += `<span class="week-text"> W:${dayISO[1]}</span>`;
+                        html += '</td>';
+                        
+                        day.setDate(day.getDate() + 7);
+                        dayISO = CalendarUtils.getISOWeek(day);
+                    }
+                    
+                    html += '</tr>';
+                }
+                
+                html += '</table></p>';
+                return html;
+            }
+        }
+        
+        /**
+         * Weekly Multiitem Calendar
+         * 12 task columns per week, vertical month labels
+         * Orientation: Portrait
+         */
+        class WeeklyMultiitemCalendar extends CalendarGenerator {
+            constructor(year, country, holidays, taskCells = 12) {
+                super(year, country, holidays);
+                this.taskCells = taskCells;
+            }
+            
+            generate() {
+                let html = `<p style="text-align: center; font-size: 1.5em">${this.year}</p>`;
+                html += '<p><table style="border-spacing: 0; border-collapse: collapse; width: 100%;">';
+                
+                // Header row
+                html += '<tr>';
+                html += '<td class="empty-cell"></td>';
+                html += '<td class="empty-cell"></td>';
+                html += '<td class="empty-cell"></td>';
+                for (let i = 0; i < this.taskCells; i++) {
+                    html += '<td class="legend-cell">&nbsp;</td>';
+                }
+                html += '</tr>';
+                
+                let day = CalendarUtils.getFirstMondayOfYear(this.year);
+                let dayISO = CalendarUtils.getISOWeek(day);
+                
+                const formatDay = (d) => {
+                    if (d.getFullYear() === this.year) {
+                        return `${d.getDate()}.${d.getMonth() + 1}`;
+                    } else {
+                        return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear() % 100}`;
+                    }
+                };
+                
+                while (dayISO[0] <= this.year) {
+                    // The week falls into the month (using Thursday rule)
+                    const thursday = new Date(day);
+                    thursday.setDate(thursday.getDate() + 3);
+                    const month = thursday.getMonth() + 1;
+                    const monthName = this.getMonthName(month, 'short');
+                    
+                    let nWeeksInMonth = 0;
+                    let monthHtml = '';
+                    
+                    while (true) {
+                        const thursday = new Date(day);
+                        thursday.setDate(thursday.getDate() + 3);
+                        if (thursday.getMonth() + 1 !== month) break;
+                        
+                        monthHtml += '<tr>';
+                        const endDay = new Date(day);
+                        endDay.setDate(endDay.getDate() + 6);
+                        
+                        monthHtml += '<td class="week-cell">';
+                        monthHtml += `<span class="date-text">${formatDay(day)} - </span>`;
+                        monthHtml += `<span class="date-end-text">${formatDay(endDay)}</span>`;
+                        monthHtml += '</td>';
+                        monthHtml += '<td class="week-cell">';
+                        monthHtml += `<span class="week-text"> W:${dayISO[1]}</span>`;
+                        monthHtml += '</td>';
+                        
+                        for (let i = 0; i < this.taskCells; i++) {
+                            monthHtml += '<td class="checkmark-cell"><span class="week-text">&nbsp;</span></td>';
+                        }
+                        
+                        day.setDate(day.getDate() + 7);
+                        dayISO = CalendarUtils.getISOWeek(day);
+                        monthHtml += '</tr>';
+                        nWeeksInMonth++;
+                    }
+                    
+                    html += `<td class="month-cell" rowspan="${nWeeksInMonth + 1}">`;
+                    html += `<span class="date-text">${monthName}</span>`;
+                    html += '</td>';
+                    html += monthHtml;
+                }
+                
+                html += '</table></p>';
+                return html;
+            }
+        }
+        
+        /**
+         * Monthly Multiitem Calendar
+         * 38 task rows × 12 month columns
+         * Orientation: Portrait
+         */
+        class MonthlyMultiitemCalendar extends CalendarGenerator {
+            constructor(year, country, holidays, taskRows = 38) {
+                super(year, country, holidays);
+                this.taskRows = taskRows;
+            }
+            
+            generate() {
+                let html = `<p style="text-align: center; font-size: 1.5em">${this.year}</p>`;
+                html += '<p><table style="border-spacing: 0; border-collapse: collapse; width: 100%;">';
+                
+                // Header row
+                html += '<tr>';
+                html += '<td style="text-align: right;"></td>';
+                for (let month = 1; month <= 12; month++) {
+                    const monthName = this.getMonthName(month, 'short');
+                    html += `<td class="checkmark-cell" style="text-align: center;">${monthName.charAt(0)}</td>`;
+                }
+                html += '</tr>';
+                
+                // Task rows
+                for (let i = 0; i < this.taskRows; i++) {
+                    html += '<tr>';
+                    html += '<td class="task-title-cell" style="text-align: right;">&nbsp;</td>';
+                    for (let month = 1; month <= 12; month++) {
+                        html += '<td class="checkmark-cell"></td>';
+                    }
+                    html += '</tr>';
+                }
+                
+                html += '</table></p>';
+                return html;
+            }
+        }
+        
+        /**
+         * Multiyear Calendar
+         * 31 task rows × 10 year columns
+         * Orientation: Landscape
+         */
+        class MultiyearCalendar extends CalendarGenerator {
+            constructor(startYear, country, holidays, taskRows = 31) {
+                super(startYear, country, holidays);
+                this.yearRange = 10;
+                this.taskRows = taskRows;
+            }
+            
+            generate() {
+                let html = '<p><table style="border-spacing: 0; border-collapse: collapse; width: 100%;">';
+                
+                // Header row
+                html += '<tr>';
+                html += '<td style="text-align: right;"></td>';
+                for (let i = 0; i < this.yearRange; i++) {
+                    const year = this.year + i;
+                    html += `<td class="checkmark-cell" style="text-align: center;">${year}</td>`;
+                }
+                html += '</tr>';
+                
+                // Task rows
+                for (let i = 0; i < this.taskRows; i++) {
+                    html += '<tr>';
+                    html += '<td class="task-title-cell" style="text-align: right;">&nbsp;</td>';
+                    for (let j = 0; j < this.yearRange; j++) {
+                        html += '<td class="checkmark-cell"></td>';
+                    }
+                    html += '</tr>';
+                }
+                
+                html += '</table></p>';
+                return html;
+            }
+        }
+        
+        // ============================================================================
+        // SECTION: UI CONTROLLER
+        // ============================================================================
+        const UIController = {
+            elements: {
+                calendarType: null,
+                yearInput: null,
+                countrySelect: null,
+                generateButton: null,
+                calendarContainer: null,
+                orientationHint: null
+            },
+            
+            init() {
+                // Cache DOM elements
+                this.elements.calendarType = document.getElementById('calendar-type');
+                this.elements.yearInput = document.getElementById('year');
+                this.elements.countrySelect = document.getElementById('country');
+                this.elements.generateButton = document.getElementById('generate-btn');
+                this.elements.calendarContainer = document.getElementById('calendar-container');
+                this.elements.orientationHint = document.getElementById('orientation-hint');
+                
+                // Populate country dropdown
+                this.populateCountrySelect();
+                
+                // Load saved preferences
+                this.loadPreferences();
+                
+                // Set default year
+                this.elements.yearInput.value = CONFIG.DEFAULT_YEAR;
+                
+                // Attach event listeners
+                this.elements.generateButton.addEventListener('click', () => this.generateCalendar());
+                this.elements.calendarType.addEventListener('change', () => {
+                    this.updateOrientationHint();
+                    this.generateCalendar();
+                });
+                this.elements.yearInput.addEventListener('change', () => this.generateCalendar());
+                this.elements.countrySelect.addEventListener('change', () => this.generateCalendar());
+                
+                // Update orientation hint
+                this.updateOrientationHint();
+                
+                // Auto-generate calendar on page load
+                this.generateCalendar();
+            },
+            
+            loadPreferences() {
+                const savedCountry = localStorage.getItem(CONFIG.STORAGE_KEYS.country);
+                const savedCalendarType = localStorage.getItem(CONFIG.STORAGE_KEYS.calendarType);
+                
+                if (savedCalendarType && this.elements.calendarType) {
+                    this.elements.calendarType.value = savedCalendarType;
+                }
+                
+                if (savedCountry && this.elements.countrySelect) {
+                    // Will be set after country select is populated
+                    setTimeout(() => {
+                        this.elements.countrySelect.value = savedCountry;
+                    }, 100);
+                }
+            },
+            
+            savePreferences() {
+                localStorage.setItem(CONFIG.STORAGE_KEYS.country, this.elements.countrySelect.value);
+                localStorage.setItem(CONFIG.STORAGE_KEYS.calendarType, this.elements.calendarType.value);
+            },
+            
+            detectBrowserCountry() {
+                const locale = navigator.language || 'en-US';
+                const parts = locale.split('-');
+                return parts.length > 1 ? parts[1].toUpperCase() : 'US';
+            },
+            
+            updateOrientationHint() {
+                const calendarType = this.elements.calendarType.value;
+                const orientation = CONFIG.CALENDAR_TYPES[calendarType].orientation;
+                this.elements.orientationHint.textContent = 
+                    `For best results, use ${orientation} orientation when printing.`;
+            },
+            
+            generateCalendar() {
+                // Get form values
+                const calendarType = this.elements.calendarType.value;
+                const year = parseInt(this.elements.yearInput.value);
+                const country = this.elements.countrySelect.value;
+                
+                // Validate inputs
+                if (year < CONFIG.MIN_YEAR || year > CONFIG.MAX_YEAR) {
+                    alert(`Year must be between ${CONFIG.MIN_YEAR} and ${CONFIG.MAX_YEAR}`);
+                    return;
+                }
+                
+                // Initialize HolidayManager
+                HolidayManager.initialize(country);
+                
+                // Instantiate appropriate calendar generator
+                let generator;
+                switch (calendarType) {
+                    case 'daily':
+                        generator = new DailyCalendar(year, country, HolidayManager);
+                        break;
+                    case 'daily_by_month_multiitem':
+                        generator = new DailyByMonthMultiitemCalendar(year, country, HolidayManager, 
+                            CONFIG.TASK_CELLS.daily_by_month_multiitem);
+                        break;
+                    case 'weekly':
+                        generator = new WeeklyCalendar(year, country, HolidayManager);
+                        break;
+                    case 'weekly_multiitem':
+                        generator = new WeeklyMultiitemCalendar(year, country, HolidayManager, 
+                            CONFIG.TASK_CELLS.weekly_multiitem);
+                        break;
+                    case 'monthly_multiitem':
+                        generator = new MonthlyMultiitemCalendar(year, country, HolidayManager, 
+                            CONFIG.TASK_CELLS.monthly_multiitem);
+                        break;
+                    case 'multiyear':
+                        generator = new MultiyearCalendar(year, country, HolidayManager, 
+                            CONFIG.TASK_CELLS.multiyear);
+                        break;
+                    default:
+                        alert('Invalid calendar type');
+                        return;
+                }
+                
+                // Generate HTML
+                const html = generator.generate();
+                
+                // Update calendar container
+                this.elements.calendarContainer.innerHTML = html;
+                
+                // Apply calendar-specific CSS class to body
+                document.body.className = CONFIG.CALENDAR_TYPES[calendarType].class;
+                
+                // Save preferences
+                this.savePreferences();
+            },
+            
+            populateCountrySelect() {
+                const countries = Object.keys(HolidayManager.getSupportedCountries());
+                const select = this.elements.countrySelect;
+                
+                // Sort countries alphabetically
+                countries.sort();
+                
+                // Add options
+                countries.forEach(country => {
+                    const option = document.createElement('option');
+                    option.value = country;
+                    option.textContent = country;
+                    select.appendChild(option);
+                });
+                
+                // Set default based on browser locale or localStorage
+                const savedCountry = localStorage.getItem(CONFIG.STORAGE_KEYS.country);
+                if (savedCountry && countries.includes(savedCountry)) {
+                    select.value = savedCountry;
+                } else {
+                    const detectedCountry = this.detectBrowserCountry();
+                    if (countries.includes(detectedCountry)) {
+                        select.value = detectedCountry;
+                    } else {
+                        select.value = 'US';
+                    }
+                }
+            }
+        };
+        
+        // ============================================================================
+        // SECTION: INITIALIZATION
+        // ============================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            UIController.init();
+        });
+    </script>
+</body>
+</html>
