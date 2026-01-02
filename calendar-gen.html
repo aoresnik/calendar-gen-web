@@ -401,7 +401,8 @@
             },
             STORAGE_KEYS: {
                 country: 'calendar-country',
-                calendarType: 'calendar-type'
+                calendarType: 'calendar-type',
+                year: 'calendar-year'
             },
             CALENDAR_TYPES: {
                 daily: {
@@ -995,8 +996,10 @@
                 // Load saved preferences
                 this.loadPreferences();
                 
-                // Set default year
-                this.elements.yearInput.value = CONFIG.DEFAULT_YEAR;
+                // Set default year only if not already set by loadPreferences
+                if (!this.elements.yearInput.value) {
+                    this.elements.yearInput.value = CONFIG.DEFAULT_YEAR;
+                }
                 
                 // Attach event listeners
                 this.elements.generateButton.addEventListener('click', () => this.generateCalendar());
@@ -1017,6 +1020,7 @@
             loadPreferences() {
                 const savedCountry = localStorage.getItem(CONFIG.STORAGE_KEYS.country);
                 const savedCalendarType = localStorage.getItem(CONFIG.STORAGE_KEYS.calendarType);
+                const savedYear = localStorage.getItem(CONFIG.STORAGE_KEYS.year);
                 
                 if (savedCalendarType && this.elements.calendarType) {
                     this.elements.calendarType.value = savedCalendarType;
@@ -1028,11 +1032,20 @@
                         this.elements.countrySelect.value = savedCountry;
                     }, 100);
                 }
+                
+                if (savedYear && this.elements.yearInput) {
+                    this.elements.yearInput.value = savedYear;
+                }
             },
             
             savePreferences() {
-                localStorage.setItem(CONFIG.STORAGE_KEYS.country, this.elements.countrySelect.value);
-                localStorage.setItem(CONFIG.STORAGE_KEYS.calendarType, this.elements.calendarType.value);
+                const country = this.elements.countrySelect.value;
+                const calendarType = this.elements.calendarType.value;
+                const year = this.elements.yearInput.value;
+                
+                localStorage.setItem(CONFIG.STORAGE_KEYS.country, country);
+                localStorage.setItem(CONFIG.STORAGE_KEYS.calendarType, calendarType);
+                localStorage.setItem(CONFIG.STORAGE_KEYS.year, year);
             },
             
             detectBrowserCountry() {
