@@ -3,12 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calendar Generator</title>
+    <title>Printable Calendar Generator</title>
     
     <!-- SECTION 1: EXTERNAL DEPENDENCIES -->
+
+    <!-- FIXME: pull dependencies with NPM and generate bundle -->
     <!-- https://github.com/commenthol/date-holidays -->
     <script src="https://unpkg.com/date-holidays@3.26.6/dist/umd.min.js" charset="UTF-8"></script>
+    <!-- https://www.npmjs.com/package/countries-list -->
+    <script src="https://unpkg.com/countries-list@3.2.2/index.iife.js" charset="UTF-8"></script>
     
+
     <!-- SECTION 2: SCREEN CSS (UI Controls) -->
     <style id="screen-styles">
         #control-panel {
@@ -334,7 +339,7 @@
 <body>
     <!-- SECTION 4: UI CONTROLS -->
     <div id="control-panel" class="no-print">
-        <h1>Calendar Generator</h1>
+        <h1>Printable Calendar Generator</h1>
         <form id="calendar-form">
             <div class="form-row">
                 <div class="form-group">
@@ -594,7 +599,8 @@
                 this.year = year;
                 this.country = country;
                 this.holidays = holidays;
-                this.locale = navigator.language || 'en-US';
+                //this.locale = navigator.language || 'en-US';
+                this.locale = 'sl-SI';
             }
             
             generate() {
@@ -706,7 +712,7 @@
                     for (let i = 0; i < this.taskCells; i++) {
                         html += '<td class="legend-cell" style="width: 2.5em;">&nbsp;</td>';
                     }
-                    html += '<td class="empty-cell" style="text-align: center; vertical-align: bottom; width: max-content;">Notes</td>';
+                    html += '<td class="empty-cell" style="text-align: center; vertical-align: bottom; width: max-content;">&#x1f5d2;</td>';
                     html += '</tr>';
                     
                     const [shift, daysInMonth] = CalendarUtils.getMonthRange(this.year, month);
@@ -1101,7 +1107,9 @@
             },
             
             populateCountrySelect() {
-                const countries = Object.keys(HolidayManager.getSupportedCountries());
+                const countries = Object.keys(Countries.countries);
+                const holidaysCountries = HolidayManager.getSupportedCountries();
+                const holidaysCountriesList = Object.keys(holidaysCountries);
                 const select = this.elements.countrySelect;
                 
                 // Sort countries alphabetically
@@ -1111,7 +1119,7 @@
                 countries.forEach(country => {
                     const option = document.createElement('option');
                     option.value = country;
-                    option.textContent = country;
+                    option.textContent = country + ' - ' + Countries.getCountryData(country).name + (holidaysCountriesList.includes(country) ? '' : ' (no holidays data)');
                     select.appendChild(option);
                 });
                 
