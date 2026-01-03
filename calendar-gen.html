@@ -369,6 +369,15 @@
                 </div>
                 
                 <div class="form-group">
+                    <label for="language">Language:</label>
+                    <select id="language" name="language">
+                        <!-- Populated dynamically based on country -->
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
                     <button type="button" id="generate-btn">Generate Calendar</button>
                 </div>
             </div>
@@ -402,7 +411,8 @@
             STORAGE_KEYS: {
                 country: 'calendar-country',
                 calendarType: 'calendar-type',
-                year: 'calendar-year'
+                year: 'calendar-year',
+                language: 'calendar-language'
             },
             CALENDAR_TYPES: {
                 daily: {
@@ -596,12 +606,11 @@
         // SECTION: BASE CALENDAR GENERATOR
         // ============================================================================
         class CalendarGenerator {
-            constructor(year, country, holidays) {
+            constructor(year, country, holidays, locale = null) {
                 this.year = year;
                 this.country = country;
                 this.holidays = holidays;
-                //this.locale = navigator.language || 'en-US';
-                this.locale = 'sl-SI';
+                this.locale = locale || navigator.language || 'en-US';
             }
             
             generate() {
@@ -688,8 +697,8 @@
          * Orientation: Portrait
          */
         class DailyByMonthMultiitemCalendar extends CalendarGenerator {
-            constructor(year, country, holidays, taskCells = 10) {
-                super(year, country, holidays);
+            constructor(year, country, holidays, locale, taskCells = 10) {
+                super(year, country, holidays, locale);
                 this.taskCells = taskCells;
             }
             
@@ -812,8 +821,8 @@
          * Orientation: Portrait
          */
         class WeeklyMultiitemCalendar extends CalendarGenerator {
-            constructor(year, country, holidays, taskCells = 12) {
-                super(year, country, holidays);
+            constructor(year, country, holidays, locale, taskCells = 12) {
+                super(year, country, holidays, locale);
                 this.taskCells = taskCells;
             }
             
@@ -896,8 +905,8 @@
          * Orientation: Portrait
          */
         class MonthlyMultiitemCalendar extends CalendarGenerator {
-            constructor(year, country, holidays, taskRows = 38) {
-                super(year, country, holidays);
+            constructor(year, country, holidays, locale, taskRows = 38) {
+                super(year, country, holidays, locale);
                 this.taskRows = taskRows;
             }
             
@@ -935,8 +944,8 @@
          * Orientation: Landscape
          */
         class MultiyearCalendar extends CalendarGenerator {
-            constructor(startYear, country, holidays, taskRows = 31) {
-                super(startYear, country, holidays);
+            constructor(startYear, country, holidays, locale, taskRows = 31) {
+                super(startYear, country, holidays, locale);
                 this.yearRange = 10;
                 this.taskRows = taskRows;
             }
@@ -976,6 +985,7 @@
                 calendarType: null,
                 yearInput: null,
                 countrySelect: null,
+                languageSelect: null,
                 generateButton: null,
                 calendarContainer: null,
                 orientationHint: null
@@ -986,6 +996,7 @@
                 this.elements.calendarType = document.getElementById('calendar-type');
                 this.elements.yearInput = document.getElementById('year');
                 this.elements.countrySelect = document.getElementById('country');
+                this.elements.languageSelect = document.getElementById('language');
                 this.elements.generateButton = document.getElementById('generate-btn');
                 this.elements.calendarContainer = document.getElementById('calendar-container');
                 this.elements.orientationHint = document.getElementById('orientation-hint');
@@ -1008,7 +1019,11 @@
                     this.generateCalendar();
                 });
                 this.elements.yearInput.addEventListener('change', () => this.generateCalendar());
-                this.elements.countrySelect.addEventListener('change', () => this.generateCalendar());
+                this.elements.countrySelect.addEventListener('change', () => {
+                    this.populateLanguageSelect();
+                    this.generateCalendar();
+                });
+                this.elements.languageSelect.addEventListener('change', () => this.generateCalendar());
                 
                 // Update orientation hint
                 this.updateOrientationHint();
@@ -1021,6 +1036,7 @@
                 const savedCountry = localStorage.getItem(CONFIG.STORAGE_KEYS.country);
                 const savedCalendarType = localStorage.getItem(CONFIG.STORAGE_KEYS.calendarType);
                 const savedYear = localStorage.getItem(CONFIG.STORAGE_KEYS.year);
+                const savedLanguage = localStorage.getItem(CONFIG.STORAGE_KEYS.language);
                 
                 if (savedCalendarType && this.elements.calendarType) {
                     this.elements.calendarType.value = savedCalendarType;
@@ -1030,6 +1046,12 @@
                     // Will be set after country select is populated
                     setTimeout(() => {
                         this.elements.countrySelect.value = savedCountry;
+                        this.populateLanguageSelect(savedLanguage);
+                    }, 100);
+                } else {
+                    // Populate language select for default country
+                    setTimeout(() => {
+                        this.populateLanguageSelect(savedLanguage);
                     }, 100);
                 }
                 
@@ -1042,10 +1064,12 @@
                 const country = this.elements.countrySelect.value;
                 const calendarType = this.elements.calendarType.value;
                 const year = this.elements.yearInput.value;
+                const language = this.elements.languageSelect.value;
                 
                 localStorage.setItem(CONFIG.STORAGE_KEYS.country, country);
                 localStorage.setItem(CONFIG.STORAGE_KEYS.calendarType, calendarType);
                 localStorage.setItem(CONFIG.STORAGE_KEYS.year, year);
+                localStorage.setItem(CONFIG.STORAGE_KEYS.language, language);
             },
             
             detectBrowserCountry() {
@@ -1066,6 +1090,10 @@
                 const calendarType = this.elements.calendarType.value;
                 const year = parseInt(this.elements.yearInput.value);
                 const country = this.elements.countrySelect.value;
+                const language = this.elements.languageSelect.value;
+                
+                // Build locale string (language-country)
+                const locale = language ? `${language}-${country}` : navigator.language || 'en-US';
                 
                 // Validate inputs
                 if (year < CONFIG.MIN_YEAR || year > CONFIG.MAX_YEAR) {
@@ -1080,25 +1108,25 @@
                 let generator;
                 switch (calendarType) {
                     case 'daily':
-                        generator = new DailyCalendar(year, country, HolidayManager);
+                        generator = new DailyCalendar(year, country, HolidayManager, locale);
                         break;
                     case 'daily_by_month_multiitem':
-                        generator = new DailyByMonthMultiitemCalendar(year, country, HolidayManager, 
+                        generator = new DailyByMonthMultiitemCalendar(year, country, HolidayManager, locale,
                             CONFIG.TASK_CELLS.daily_by_month_multiitem);
                         break;
                     case 'weekly':
-                        generator = new WeeklyCalendar(year, country, HolidayManager);
+                        generator = new WeeklyCalendar(year, country, HolidayManager, locale);
                         break;
                     case 'weekly_multiitem':
-                        generator = new WeeklyMultiitemCalendar(year, country, HolidayManager, 
+                        generator = new WeeklyMultiitemCalendar(year, country, HolidayManager, locale,
                             CONFIG.TASK_CELLS.weekly_multiitem);
                         break;
                     case 'monthly_multiitem':
-                        generator = new MonthlyMultiitemCalendar(year, country, HolidayManager, 
+                        generator = new MonthlyMultiitemCalendar(year, country, HolidayManager, locale,
                             CONFIG.TASK_CELLS.monthly_multiitem);
                         break;
                     case 'multiyear':
-                        generator = new MultiyearCalendar(year, country, HolidayManager, 
+                        generator = new MultiyearCalendar(year, country, HolidayManager, locale,
                             CONFIG.TASK_CELLS.multiyear);
                         break;
                     default:
@@ -1147,6 +1175,60 @@
                     } else {
                         select.value = 'US';
                     }
+                }
+            },
+            
+            populateLanguageSelect(savedLanguage = null) {
+                const country = this.elements.countrySelect.value;
+                const select = this.elements.languageSelect;
+                
+                // Clear existing options
+                select.innerHTML = '';
+                
+                try {
+                    // Get languages for the selected country
+                    const countryData = Countries.getCountryData(country);
+                    const languages = countryData.languages || [];
+                    
+                    if (languages.length === 0) {
+                        // Fallback to English if no languages defined
+                        const option = document.createElement('option');
+                        option.value = 'en';
+                        option.textContent = 'English (en)';
+                        select.appendChild(option);
+                    } else {
+                        // Add language options
+                        languages.forEach(langCode => {
+                            const option = document.createElement('option');
+                            option.value = langCode;
+                            // Try to get language name using Intl API
+                            try {
+                                const langName = new Intl.DisplayNames([langCode], { type: 'language' }).of(langCode);
+                                option.textContent = `${langName} (${langCode})`;
+                            } catch (e) {
+                                option.textContent = langCode;
+                            }
+                            select.appendChild(option);
+                        });
+                    }
+                    
+                    // Set saved language if available and valid
+                    if (savedLanguage && languages.includes(savedLanguage)) {
+                        select.value = savedLanguage;
+                    } else if (savedLanguage === null) {
+                        // Try to detect browser language
+                        const browserLang = (navigator.language || 'en').split('-')[0];
+                        if (languages.includes(browserLang)) {
+                            select.value = browserLang;
+                        }
+                    }
+                } catch (e) {
+                    console.error('Error populating language select:', e);
+                    // Fallback option
+                    const option = document.createElement('option');
+                    option.value = 'en';
+                    option.textContent = 'English (en)';
+                    select.appendChild(option);
                 }
             }
         };
