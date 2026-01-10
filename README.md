@@ -1,8 +1,16 @@
-# calendar-gen
+# Calendar Generator (web based)
 
-Generates yearly, monthly and weekly sheets for tracking of key periodic tasks (such as achieving 
-daily sleep goals and daily exercise). Generates as HTML, intended to be printed on A4 page, without 
-header and footer data. I tape them to a board and pyhsically write check marks.
+**Available at:** https://aoresnik.github.io/calendar-gen-web/
+
+Web page that generates printable yearly, monthly and weekly sheets for tracking of key periodic 
+tasks (such as achieving  daily sleep goals and daily exercise). Generates as HTML, intended to
+be printed on A4 page, without header and footer data. I tape them to a board and pyhsically write 
+check marks.
+
+Generated entirely in browser and parameters are saved in browser local storage, no data is sent 
+to any server and no cookies are used.
+
+## Example screenshot
 
 ![calendar-gen screenshot](doc/screenshot.png)
 
