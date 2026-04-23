@@ -576,7 +576,7 @@
                 if (!this.holidaysInstance) return false;
                 try {
                     const holidays = this.holidaysInstance.isHoliday(date);
-                    return holidays && holidays.length > 0;
+                    return holidays && holidays.length > 0 && holidays.find((holiday) => (holiday.type != 'optional' && holiday.type != 'observance'));
                 } catch (e) {
                     return false;
                 }
